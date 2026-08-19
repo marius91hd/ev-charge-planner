@@ -346,11 +346,27 @@
     <div class="ticks"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
   </div>
 
-  <p class="chip-label">Target charge</p>
-  <div class="chip-row" id="targetRow">
-    <div class="chip" data-val="80">80%</div>
-    <div class="chip active" data-val="100">100%</div>
-    <div class="chip" data-val="90">90%</div>
+  <div class="chip-row" id="modeRow" style="margin-bottom:16px;">
+    <div class="chip active" data-mode="target" style="flex:1;">Charge to %</div>
+    <div class="chip" data-mode="leaveby" style="flex:1;">I'm leaving at...</div>
+  </div>
+
+  <div id="targetMode">
+    <p class="chip-label">Target charge</p>
+    <div class="chip-row" id="targetRow">
+      <div class="chip" data-val="80">80%</div>
+      <div class="chip active" data-val="100">100%</div>
+      <div class="chip" data-val="90">90%</div>
+    </div>
+  </div>
+
+  <div id="leaveByMode" style="display:none;">
+    <p class="chip-label">Leaving at</p>
+    <div class="field full" style="margin-bottom:16px;">
+      <div class="input-row">
+        <input type="time" id="leaveTime" style="font-size:19px; font-weight:500;">
+      </div>
+    </div>
   </div>
 
   <p class="chip-label">Charger</p>
@@ -389,7 +405,7 @@
   <div class="result">
     <div class="plugicon">&#9889;</div>
     <div class="big" id="timeBig">2h 20<span class="unit">m</span></div>
-    <div class="sub">Ready by <b id="readyAt">--:--</b></div>
+    <div class="sub"><span id="subPrefix">Ready by</span> <b id="readyAt">--:--</b></div>
 
     <div class="divider"></div>
 
@@ -415,14 +431,12 @@
     &#9889; Charging should be done now
   </div>
 
-  <div class="actions">
-    <a class="action-btn" id="alarmBtn" href="#"><span class="ic">&#9200;</span>Set alarm</a>
+  <div class="actions" style="grid-template-columns: 1fr;">
     <div class="action-btn" id="notifyBtn"><span class="ic">&#128276;</span>Notify me</div>
   </div>
   <div class="toast" id="toastOut"></div>
-  <div class="footer-note" id="manualFallback" style="margin-top:-4px; margin-bottom:14px;"></div>
 
-  <div class="footer-note">Estimate only &mdash; real charging speed tapers near full and varies with temperature. "Set alarm" opens your phone's clock app; "Notify me" needs this tab to stay open in the background.</div>
+  <div class="footer-note">Estimate only &mdash; real charging speed tapers near full and varies with temperature. "Notify me" needs this tab to stay open in the background.</div>
 
 </div>
 
@@ -435,18 +449,21 @@
   const price = document.getElementById('price');
   const timeBig = document.getElementById('timeBig');
   const readyAt = document.getElementById('readyAt');
+  const subPrefix = document.getElementById('subPrefix');
   const kwhNeeded = document.getElementById('kwhNeeded');
   const costOut = document.getElementById('costOut');
   const errOut = document.getElementById('errOut');
+  const modeRow = document.getElementById('modeRow');
+  const targetMode = document.getElementById('targetMode');
+  const leaveByMode = document.getElementById('leaveByMode');
+  const leaveTime = document.getElementById('leaveTime');
   const targetRow = document.getElementById('targetRow');
   const chargerRow = document.getElementById('chargerRow');
-  const alarmBtn = document.getElementById('alarmBtn');
   const notifyBtn = document.getElementById('notifyBtn');
   const toastOut = document.getElementById('toastOut');
   const countdownBar = document.getElementById('countdownBar');
   const countdownText = document.getElementById('countdownText');
   const doneBanner = document.getElementById('doneBanner');
-  const manualFallback = document.getElementById('manualFallback');
 
   const STORE_KEY = 'ev-charge-calc-settings';
   let target = 100;
@@ -454,6 +471,7 @@
   let finishDate = null;
   let notifyTimer = null;
   let countdownTimer = null;
+  let mode = 'target';
 
   function loadSettings(){
     try{
@@ -479,6 +497,16 @@
     });
   }
 
+  modeRow.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      mode = chip.dataset.mode;
+      modeRow.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c === chip));
+      targetMode.style.display = (mode === 'target') ? 'block' : 'none';
+      leaveByMode.style.display = (mode === 'leaveby') ? 'block' : 'none';
+      calc();
+    });
+  });
+
   targetRow.querySelectorAll('.chip').forEach(chip => {
     chip.addEventListener('click', () => {
       target = parseFloat(chip.dataset.val);
@@ -497,6 +525,18 @@
     });
   });
 
+  leaveTime.addEventListener('input', calc);
+
+  function resetOutputs(msg){
+    errOut.textContent = msg;
+    timeBig.innerHTML = '--<span class="unit">m</span>';
+    subPrefix.textContent = 'Ready by';
+    readyAt.textContent = '--:--';
+    kwhNeeded.textContent = '-- kWh';
+    costOut.textContent = '--';
+    finishDate = null;
+  }
+
   function calc(){
     const c = parseFloat(curPct.value);
     curOut.textContent = c + '%';
@@ -507,68 +547,68 @@
     const pricePence = parseFloat(price.value);
 
     if (isNaN(kwh) || isNaN(chargerKw) || isNaN(effPct) || kwh <= 0 || chargerKw <= 0 || effPct <= 0){
-      errOut.textContent = 'Check your battery, charger and efficiency values.';
-      timeBig.innerHTML = '--<span class="unit">m</span>';
-      readyAt.textContent = '--:--';
-      kwhNeeded.textContent = '-- kWh';
-      costOut.textContent = '--';
-      finishDate = null;
+      resetOutputs('Check your battery, charger and efficiency values.');
       return;
     }
 
-    if (target <= c){
-      errOut.textContent = 'Target must be higher than current charge.';
-      timeBig.innerHTML = '--<span class="unit">m</span>';
-      readyAt.textContent = '--:--';
-      kwhNeeded.textContent = '-- kWh';
-      costOut.textContent = '--';
-      finishDate = null;
-      return;
-    }
+    if (mode === 'target'){
+      if (target <= c){
+        resetOutputs('Target must be higher than current charge.');
+        return;
+      }
+      errOut.textContent = '';
+      subPrefix.textContent = 'Ready by';
 
-    errOut.textContent = '';
+      const needed = (target - c) / 100 * kwh;
+      const hours = needed / (chargerKw * (effPct / 100));
+      const totalMin = Math.round(hours * 60);
+      const hh = Math.floor(totalMin / 60);
+      const mm = totalMin % 60;
 
-    const needed = (target - c) / 100 * kwh;
-    const hours = needed / (chargerKw * (effPct / 100));
-    const totalMin = Math.round(hours * 60);
-    const hh = Math.floor(totalMin / 60);
-    const mm = totalMin % 60;
+      timeBig.innerHTML = (hh > 0 ? hh + 'h ' : '') + mm + '<span class="unit">m</span>';
+      kwhNeeded.textContent = needed.toFixed(1) + ' kWh';
 
-    timeBig.innerHTML = (hh > 0 ? hh + 'h ' : '') + mm + '<span class="unit">m</span>';
-    kwhNeeded.textContent = needed.toFixed(1) + ' kWh';
+      if (!isNaN(pricePence) && pricePence >= 0){
+        costOut.textContent = '£' + (needed * pricePence / 100).toFixed(2);
+      } else {
+        costOut.textContent = '--';
+      }
 
-    if (!isNaN(pricePence) && pricePence >= 0){
-      const costPounds = (needed * pricePence / 100);
-      costOut.textContent = '£' + costPounds.toFixed(2);
+      finishDate = new Date(Date.now() + totalMin * 60000);
+      readyAt.textContent = finishDate.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+
     } else {
-      costOut.textContent = '--';
+      if (!leaveTime.value){
+        resetOutputs('Pick a leave time above.');
+        return;
+      }
+      const now = new Date();
+      const [lh, lm] = leaveTime.value.split(':').map(Number);
+      let leave = new Date(now.getFullYear(), now.getMonth(), now.getDate(), lh, lm, 0);
+      if (leave <= now){ leave.setDate(leave.getDate() + 1); }
+
+      const availMin = (leave.getTime() - now.getTime()) / 60000;
+      const delivered = chargerKw * (effPct / 100) * (availMin / 60);
+      const resultPct = Math.min(100, c + (delivered / kwh) * 100);
+
+      errOut.textContent = '';
+      subPrefix.textContent = 'by';
+      timeBig.innerHTML = Math.round(resultPct) + '<span class="unit">%</span>';
+      readyAt.textContent = leave.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+      kwhNeeded.textContent = Math.min(delivered, kwh * (1 - c/100)).toFixed(1) + ' kWh';
+
+      if (!isNaN(pricePence) && pricePence >= 0){
+        const actualDelivered = Math.min(delivered, kwh * (1 - c/100));
+        costOut.textContent = '£' + (actualDelivered * pricePence / 100).toFixed(2);
+      } else {
+        costOut.textContent = '--';
+      }
+
+      finishDate = (resultPct >= 100) ? new Date(now.getTime() + ((kwh * (1 - c/100)) / (chargerKw * (effPct/100))) * 3600000) : null;
     }
-
-    finishDate = new Date(Date.now() + totalMin * 60000);
-    readyAt.textContent = finishDate.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-
-    const alarmHour = finishDate.getHours();
-    const alarmMin = finishDate.getMinutes();
-    alarmBtn.href = 'intent:#Intent;action=android.intent.action.SET_ALARM;' +
-      'i.android.intent.extra.alarm.HOUR=' + alarmHour + ';' +
-      'i.android.intent.extra.alarm.MINUTES=' + alarmMin + ';' +
-      'S.android.intent.extra.alarm.MESSAGE=Car charged;' +
-      'B.android.intent.extra.alarm.SKIP_UI=false;' +
-      'end';
-    manualFallback.textContent = 'If "Set alarm" doesn\'t open your clock app, set one manually for ' + finishDate.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) + '.';
   }
 
   [curPct, battKwh, eff, price].forEach(el => el.addEventListener('input', () => { saveSettings(); calc(); }));
-
-  /* --- Set alarm (Android intent, real anchor tap for reliability) --- */
-  alarmBtn.addEventListener('click', (e) => {
-    if (!finishDate){
-      e.preventDefault();
-      toastOut.textContent = 'Fix the values above first.';
-      return;
-    }
-    toastOut.textContent = 'Opening clock app...';
-  });
 
   /* --- Notify me (Notification API + live countdown) --- */
   function clearCountdown(){
@@ -636,6 +676,8 @@
   loadSettings();
   setActiveChip(targetRow, target);
   setActiveChip(chargerRow, chargerKw);
+  const defaultLeave = new Date(Date.now() + 60 * 60000);
+  leaveTime.value = String(defaultLeave.getHours()).padStart(2,'0') + ':' + String(defaultLeave.getMinutes()).padStart(2,'0');
   calc();
 
   if ('serviceWorker' in navigator){
