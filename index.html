@@ -5,6 +5,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <meta name="theme-color" content="#0a0e17">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -437,6 +440,7 @@
   <div class="toast" id="toastOut"></div>
 
   <div class="footer-note">Estimate only &mdash; real charging speed tapers near full and varies with temperature. "Notify me" needs this tab to stay open in the background.</div>
+  <div class="footer-note" style="margin-top:6px; opacity:0.5;">build 2026-08-19c</div>
 
 </div>
 
@@ -681,7 +685,19 @@
   calc();
 
   if ('serviceWorker' in navigator){
-    navigator.serviceWorker.register('sw.js').catch(function(){});
+    navigator.serviceWorker.register('sw.js').then(function(reg){
+      reg.update();
+      setInterval(function(){ reg.update(); }, 60000);
+    }).catch(function(){});
+
+    let alreadyReloaded = sessionStorage.getItem('sw-reloaded') === '1';
+    navigator.serviceWorker.addEventListener('controllerchange', function(){
+      if (!alreadyReloaded){
+        alreadyReloaded = true;
+        sessionStorage.setItem('sw-reloaded', '1');
+        window.location.reload();
+      }
+    });
   }
 </script>
 
