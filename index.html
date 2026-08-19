@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -546,11 +547,11 @@
     finishDate = new Date(Date.now() + totalMin * 60000);
     readyAt.textContent = finishDate.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
 
-    const hh = finishDate.getHours();
-    const mn = finishDate.getMinutes();
+    const alarmHour = finishDate.getHours();
+    const alarmMin = finishDate.getMinutes();
     alarmBtn.href = 'intent:#Intent;action=android.intent.action.SET_ALARM;' +
-      'i.android.intent.extra.alarm.HOUR=' + hh + ';' +
-      'i.android.intent.extra.alarm.MINUTES=' + mn + ';' +
+      'i.android.intent.extra.alarm.HOUR=' + alarmHour + ';' +
+      'i.android.intent.extra.alarm.MINUTES=' + alarmMin + ';' +
       'S.android.intent.extra.alarm.MESSAGE=Car charged;' +
       'B.android.intent.extra.alarm.SKIP_UI=false;' +
       'end';
