@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#0a0e17">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Charge time</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+  :root{
+    --bg-deep: #0a0e17;
+    --bg-panel: #121a2b;
+    --volt: #baff29;
+    --plug: #29ffd8;
+    --socket: #ff5f7e;
+    --ink-hi: #f3f6ff;
+    --ink-lo: #7c8aa8;
+    --line: #223047;
+  }
+
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+
+  html,body{
+    margin:0; padding:0; min-height:100%;
+    background:
+      radial-gradient(circle at 20% -10%, rgba(186,255,41,0.10), transparent 45%),
+      radial-gradient(circle at 100% 10%, rgba(41,255,216,0.08), transparent 40%),
+      var(--bg-deep);
+    color:var(--ink-hi);
+    font-family:'Space Grotesk', sans-serif;
+  }
+
+  .wrap{
+    max-width:440px;
+    margin:0 auto;
+    padding:28px 20px 60px;
+  }
+
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.16em;
+    text-transform:uppercase;
+    color:var(--plug);
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-bottom:6px;
+  }
+  .eyebrow .dot{
+    width:6px;height:6px;border-radius:50%;
+    background:var(--volt);
+    box-shadow:0 0 8px 2px rgba(186,255,41,0.6);
+  }
+
+  h1{
+    font-size:28px;
+    font-weight:700;
+    margin:0 0 26px;
+    letter-spacing:-0.02em;
+    line-height:1.15;
+  }
+  h1 span{color:var(--ink-lo); font-weight:400;}
+
+  /* --- Battery visual --- */
+  .battery-shell{
+    position:relative;
+    background:var(--bg-panel);
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:22px 20px 24px;
+    margin-bottom:16px;
+    overflow:hidden;
+  }
+  .battery-shell::after{
+    content:"";
+    position:absolute; top:0; right:0; bottom:0;
+    width:8px;
+    background:linear-gradient(180deg, var(--plug), var(--volt));
+    opacity:0.9;
+  }
+
+  .batt-row{
+    display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;
+  }
+  .batt-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:var(--ink-lo);
+  }
+  .batt-pct-num{
+    font-family:'JetBrains Mono', monospace;
+    font-size:34px; font-weight:700; color:var(--volt);
+  }
+
+  .track{
+    position:relative;
+    height:34px;
+    border-radius:8px;
+    background:#0c1220;
+    border:1px solid var(--line);
+    overflow:hidden;
+  }
+  .track-fill{
+    position:absolute; top:0; left:0; bottom:0;
+    width:30%;
+    background:linear-gradient(90deg, var(--socket), var(--volt) 70%, var(--plug));
+    border-radius:6px;
+    transition:width 0.25s ease;
+  }
+  input[type="range"]{
+    -webkit-appearance:none; appearance:none;
+    position:absolute; inset:0;
+    width:100%; height:34px;
+    background:transparent; margin:0; cursor:pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none;
+    width:22px; height:44px; margin-top:-5px;
+    background:var(--ink-hi);
+    border:2px solid var(--bg-deep);
+    border-radius:6px;
+    box-shadow:0 0 0 2px var(--volt);
+    cursor:pointer;
+  }
+  input[type="range"]::-moz-range-thumb{
+    width:22px; height:44px;
+    background:var(--ink-hi);
+    border:2px solid var(--bg-deep);
+    border-radius:6px;
+    box-shadow:0 0 0 2px var(--volt);
+    cursor:pointer;
+  }
+  input[type="range"]::-moz-range-track{ background:transparent; }
+
+  .ticks{
+    display:flex; justify-content:space-between;
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px; color:var(--ink-lo);
+    margin-top:6px; padding:0 2px;
+  }
+
+  /* --- Chip rows (target %, charger presets) --- */
+  .chip-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px; letter-spacing:0.08em; text-transform:uppercase;
+    color:var(--ink-lo);
+    margin:0 0 8px 2px;
+  }
+  .chip-row{
+    display:flex;
+    gap:8px;
+    margin-bottom:16px;
+    flex-wrap:wrap;
+  }
+  .chip{
+    flex:1;
+    min-width:64px;
+    padding:10px 6px;
+    text-align:center;
+    background:var(--bg-panel);
+    border:1px solid var(--line);
+    border-radius:12px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12.5px;
+    color:var(--ink-lo);
+    cursor:pointer;
+    transition:all 0.15s ease;
+  }
+  .chip.active{
+    color:var(--bg-deep);
+    background:var(--volt);
+    border-color:var(--volt);
+    font-weight:700;
+  }
+
+  /* --- Settings row --- */
+  .settings{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+    margin-bottom:18px;
+  }
+  .field{
+    background:var(--bg-panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:12px 14px;
+  }
+  .field label{
+    display:block;
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px; letter-spacing:0.08em; text-transform:uppercase;
+    color:var(--ink-lo);
+    margin-bottom:6px;
+  }
+  .field .input-row{
+    display:flex; align-items:baseline; gap:4px;
+  }
+  .field input[type="number"]{
+    width:100%;
+    background:transparent;
+    border:none;
+    outline:none;
+    color:var(--ink-hi);
+    font-family:'Space Grotesk', sans-serif;
+    font-size:19px;
+    font-weight:500;
+    padding:0;
+  }
+  .field .unit{
+    font-size:13px; color:var(--ink-lo); white-space:nowrap;
+  }
+  .field.full{ grid-column:1 / -1; }
+
+  /* --- Result --- */
+  .result{
+    position:relative;
+    background:linear-gradient(160deg, #101b2e, #0c1424);
+    border:1px solid var(--line);
+    border-radius:22px;
+    padding:26px 22px;
+    text-align:center;
+    overflow:hidden;
+    margin-bottom:16px;
+  }
+  .result .plugicon{ font-size:20px; margin-bottom:6px; }
+  .result .big{
+    font-family:'JetBrains Mono', monospace;
+    font-size:44px;
+    font-weight:700;
+    color:var(--ink-hi);
+    letter-spacing:-0.01em;
+    line-height:1;
+  }
+  .result .big .unit{ font-size:20px; color:var(--plug); margin-left:4px; }
+  .result .sub{ margin-top:10px; font-size:14px; color:var(--ink-lo); }
+  .result .sub b{ color:var(--ink-hi); font-weight:500; }
+
+  .divider{ height:1px; background:var(--line); margin:18px 0; }
+
+  .stat-row{ display:flex; justify-content:space-between; }
+  .stat{ text-align:left; }
+  .stat .k{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10px; letter-spacing:0.08em; text-transform:uppercase; color:var(--ink-lo);
+    margin-bottom:4px;
+  }
+  .stat .v{ font-size:15px; font-weight:500; color:var(--ink-hi); }
+  .stat.right{ text-align:right; }
+
+  .err{
+    color:var(--socket);
+    font-size:13px;
+    text-align:center;
+    margin-top:10px;
+    font-family:'JetBrains Mono', monospace;
+    min-height:16px;
+  }
+
+  /* --- Action buttons --- */
+  .actions{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+    margin-bottom:10px;
+  }
+  .action-btn{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    padding:14px 10px;
+    border-radius:14px;
+    border:1px solid var(--line);
+    background:var(--bg-panel);
+    color:var(--ink-hi);
+    font-family:'Space Grotesk', sans-serif;
+    font-size:14px;
+    font-weight:500;
+    cursor:pointer;
+    transition:all 0.15s ease;
+  }
+  .action-btn .ic{ font-size:16px; }
+  a.action-btn{ text-decoration:none; }
+  .action-btn.on{
+    background:rgba(186,255,41,0.12);
+    border-color:var(--volt);
+    color:var(--volt);
+  }
+  .action-btn:active{ transform:scale(0.97); }
+
+  .toast{
+    text-align:center;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--plug);
+    min-height:16px;
+    margin-bottom:8px;
+  }
+
+  .countdown-bar{
+    display:none;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    background:rgba(41,255,216,0.08);
+    border:1px solid rgba(41,255,216,0.3);
+    border-radius:12px;
+    padding:10px;
+    margin-bottom:16px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    color:var(--plug);
+  }
+  .countdown-bar.show{ display:flex; }
+
+  .footer-note{
+    text-align:center;
+    font-size:11px;
+    color:var(--ink-lo);
+    margin-top:22px;
+    line-height:1.6;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="eyebrow"><span class="dot"></span>ev charge planner</div>
+  <h1>When's it <span>ready?</span></h1>
+
+  <div class="battery-shell">
+    <div class="batt-row">
+      <span class="batt-label">Current charge</span>
+      <span class="batt-pct-num" id="curOut">30%</span>
+    </div>
+    <div class="track">
+      <div class="track-fill" id="fillBar"></div>
+      <input type="range" id="curPct" min="0" max="100" step="1" value="30">
+    </div>
+    <div class="ticks"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+  </div>
+
+  <p class="chip-label">Target charge</p>
+  <div class="chip-row" id="targetRow">
+    <div class="chip" data-val="80">80%</div>
+    <div class="chip active" data-val="100">100%</div>
+    <div class="chip" data-val="90">90%</div>
+  </div>
+
+  <p class="chip-label">Charger</p>
+  <div class="chip-row" id="chargerRow">
+    <div class="chip" data-val="3">3 kW</div>
+    <div class="chip active" data-val="7.2">7.2 kW</div>
+    <div class="chip" data-val="11">11 kW</div>
+    <div class="chip" data-val="22">22 kW</div>
+    <div class="chip" data-val="50">50 kW</div>
+  </div>
+
+  <div class="settings">
+    <div class="field">
+      <label>Battery size</label>
+      <div class="input-row">
+        <input type="number" id="battKwh" value="40" step="0.1" min="1">
+        <span class="unit">kWh</span>
+      </div>
+    </div>
+    <div class="field">
+      <label>Efficiency</label>
+      <div class="input-row">
+        <input type="number" id="eff" value="90" step="1" min="50" max="100">
+        <span class="unit">%</span>
+      </div>
+    </div>
+    <div class="field full">
+      <label>Electricity price</label>
+      <div class="input-row">
+        <input type="number" id="price" value="27" step="0.1" min="0">
+        <span class="unit">p / kWh</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="result">
+    <div class="plugicon">&#9889;</div>
+    <div class="big" id="timeBig">2h 20<span class="unit">m</span></div>
+    <div class="sub">Ready by <b id="readyAt">--:--</b></div>
+
+    <div class="divider"></div>
+
+    <div class="stat-row">
+      <div class="stat">
+        <div class="k">Energy needed</div>
+        <div class="v" id="kwhNeeded">-- kWh</div>
+      </div>
+      <div class="stat right">
+        <div class="k">Est. cost</div>
+        <div class="v" id="costOut">--</div>
+      </div>
+    </div>
+
+    <div class="err" id="errOut"></div>
+  </div>
+
+  <div class="countdown-bar" id="countdownBar">
+    <span>&#9203;</span><span id="countdownText">--:--:--</span> remaining
+  </div>
+
+  <div id="doneBanner" style="display:none; background:var(--volt); color:var(--bg-deep); border-radius:16px; padding:18px; text-align:center; font-weight:700; font-size:16px; margin-bottom:16px;">
+    &#9889; Charging should be done now
+  </div>
+
+  <div class="actions">
+    <a class="action-btn" id="alarmBtn" href="#"><span class="ic">&#9200;</span>Set alarm</a>
+    <div class="action-btn" id="notifyBtn"><span class="ic">&#128276;</span>Notify me</div>
+  </div>
+  <div class="toast" id="toastOut"></div>
+  <div class="footer-note" id="manualFallback" style="margin-top:-4px; margin-bottom:14px;"></div>
+
+  <div class="footer-note">Estimate only &mdash; real charging speed tapers near full and varies with temperature. "Set alarm" opens your phone's clock app; "Notify me" needs this tab to stay open in the background.</div>
+
+</div>
+
+<script>
+  const curPct = document.getElementById('curPct');
+  const curOut = document.getElementById('curOut');
+  const fillBar = document.getElementById('fillBar');
+  const battKwh = document.getElementById('battKwh');
+  const eff = document.getElementById('eff');
+  const price = document.getElementById('price');
+  const timeBig = document.getElementById('timeBig');
+  const readyAt = document.getElementById('readyAt');
+  const kwhNeeded = document.getElementById('kwhNeeded');
+  const costOut = document.getElementById('costOut');
+  const errOut = document.getElementById('errOut');
+  const targetRow = document.getElementById('targetRow');
+  const chargerRow = document.getElementById('chargerRow');
+  const alarmBtn = document.getElementById('alarmBtn');
+  const notifyBtn = document.getElementById('notifyBtn');
+  const toastOut = document.getElementById('toastOut');
+  const countdownBar = document.getElementById('countdownBar');
+  const countdownText = document.getElementById('countdownText');
+  const doneBanner = document.getElementById('doneBanner');
+  const manualFallback = document.getElementById('manualFallback');
+
+  const STORE_KEY = 'ev-charge-calc-settings';
+  let target = 100;
+  let chargerKw = 7.2;
+  let finishDate = null;
+  let notifyTimer = null;
+  let countdownTimer = null;
+
+  function loadSettings(){
+    try{
+      const saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+      if (saved.battKwh) battKwh.value = saved.battKwh;
+      if (saved.eff) eff.value = saved.eff;
+      if (saved.price) price.value = saved.price;
+      if (saved.target) target = saved.target;
+      if (saved.chargerKw) chargerKw = saved.chargerKw;
+    }catch(e){}
+  }
+
+  function saveSettings(){
+    localStorage.setItem(STORE_KEY, JSON.stringify({
+      battKwh: battKwh.value, eff: eff.value, price: price.value,
+      target: target, chargerKw: chargerKw
+    }));
+  }
+
+  function setActiveChip(row, val){
+    row.querySelectorAll('.chip').forEach(c => {
+      c.classList.toggle('active', parseFloat(c.dataset.val) === val);
+    });
+  }
+
+  targetRow.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      target = parseFloat(chip.dataset.val);
+      setActiveChip(targetRow, target);
+      saveSettings();
+      calc();
+    });
+  });
+
+  chargerRow.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      chargerKw = parseFloat(chip.dataset.val);
+      setActiveChip(chargerRow, chargerKw);
+      saveSettings();
+      calc();
+    });
+  });
+
+  function calc(){
+    const c = parseFloat(curPct.value);
+    curOut.textContent = c + '%';
+    fillBar.style.width = c + '%';
+
+    const kwh = parseFloat(battKwh.value);
+    const effPct = parseFloat(eff.value);
+    const pricePence = parseFloat(price.value);
+
+    if (isNaN(kwh) || isNaN(chargerKw) || isNaN(effPct) || kwh <= 0 || chargerKw <= 0 || effPct <= 0){
+      errOut.textContent = 'Check your battery, charger and efficiency values.';
+      timeBig.innerHTML = '--<span class="unit">m</span>';
+      readyAt.textContent = '--:--';
+      kwhNeeded.textContent = '-- kWh';
+      costOut.textContent = '--';
+      finishDate = null;
+      return;
+    }
+
+    if (target <= c){
+      errOut.textContent = 'Target must be higher than current charge.';
+      timeBig.innerHTML = '--<span class="unit">m</span>';
+      readyAt.textContent = '--:--';
+      kwhNeeded.textContent = '-- kWh';
+      costOut.textContent = '--';
+      finishDate = null;
+      return;
+    }
+
+    errOut.textContent = '';
+
+    const needed = (target - c) / 100 * kwh;
+    const hours = needed / (chargerKw * (effPct / 100));
+    const totalMin = Math.round(hours * 60);
+    const hh = Math.floor(totalMin / 60);
+    const mm = totalMin % 60;
+
+    timeBig.innerHTML = (hh > 0 ? hh + 'h ' : '') + mm + '<span class="unit">m</span>';
+    kwhNeeded.textContent = needed.toFixed(1) + ' kWh';
+
+    if (!isNaN(pricePence) && pricePence >= 0){
+      const costPounds = (needed * pricePence / 100);
+      costOut.textContent = '£' + costPounds.toFixed(2);
+    } else {
+      costOut.textContent = '--';
+    }
+
+    finishDate = new Date(Date.now() + totalMin * 60000);
+    readyAt.textContent = finishDate.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+
+    const hh = finishDate.getHours();
+    const mn = finishDate.getMinutes();
+    alarmBtn.href = 'intent:#Intent;action=android.intent.action.SET_ALARM;' +
+      'i.android.intent.extra.alarm.HOUR=' + hh + ';' +
+      'i.android.intent.extra.alarm.MINUTES=' + mn + ';' +
+      'S.android.intent.extra.alarm.MESSAGE=Car charged;' +
+      'B.android.intent.extra.alarm.SKIP_UI=false;' +
+      'end';
+    manualFallback.textContent = 'If "Set alarm" doesn\'t open your clock app, set one manually for ' + finishDate.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}) + '.';
+  }
+
+  [curPct, battKwh, eff, price].forEach(el => el.addEventListener('input', () => { saveSettings(); calc(); }));
+
+  /* --- Set alarm (Android intent, real anchor tap for reliability) --- */
+  alarmBtn.addEventListener('click', (e) => {
+    if (!finishDate){
+      e.preventDefault();
+      toastOut.textContent = 'Fix the values above first.';
+      return;
+    }
+    toastOut.textContent = 'Opening clock app...';
+  });
+
+  /* --- Notify me (Notification API + live countdown) --- */
+  function clearCountdown(){
+    if (countdownTimer) clearInterval(countdownTimer);
+    if (notifyTimer) clearTimeout(notifyTimer);
+    countdownBar.classList.remove('show');
+    notifyBtn.classList.remove('on');
+  }
+
+  notifyBtn.addEventListener('click', async () => {
+    if (notifyBtn.classList.contains('on')){
+      clearCountdown();
+      toastOut.textContent = 'Notification cancelled.';
+      return;
+    }
+    if (!finishDate){
+      toastOut.textContent = 'Fix the values above first.';
+      return;
+    }
+    const msRemaining = finishDate.getTime() - Date.now();
+    if (msRemaining <= 0){
+      toastOut.textContent = 'That time has already passed.';
+      return;
+    }
+
+    let canUseNotification = false;
+    if ('Notification' in window){
+      let perm = Notification.permission;
+      if (perm !== 'granted'){
+        try{ perm = await Notification.requestPermission(); }catch(e){ perm = 'denied'; }
+      }
+      canUseNotification = (perm === 'granted');
+    }
+
+    notifyBtn.classList.add('on');
+    countdownBar.classList.add('show');
+    doneBanner.style.display = 'none';
+    toastOut.textContent = canUseNotification
+      ? 'Keep this tab open in the background to receive it.'
+      : 'No notification permission here (common on local files) — keep this tab open on screen and it\'ll alert here instead.';
+
+    notifyTimer = setTimeout(() => {
+      if (canUseNotification){
+        new Notification('Charging complete', { body: 'Your car should be at ' + target + '% now.' });
+      }
+      doneBanner.style.display = 'block';
+      if (navigator.vibrate){ navigator.vibrate([300,100,300,100,300]); }
+      clearCountdown();
+      toastOut.textContent = 'Done.';
+    }, msRemaining);
+
+    countdownTimer = setInterval(() => {
+      const rem = finishDate.getTime() - Date.now();
+      if (rem <= 0){
+        countdownText.textContent = '00:00:00';
+        return;
+      }
+      const h = Math.floor(rem / 3600000);
+      const m = Math.floor((rem % 3600000) / 60000);
+      const s = Math.floor((rem % 60000) / 1000);
+      countdownText.textContent = String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+    }, 1000);
+  });
+
+  loadSettings();
+  setActiveChip(targetRow, target);
+  setActiveChip(chargerRow, chargerKw);
+  calc();
+
+  if ('serviceWorker' in navigator){
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  }
+</script>
+
+</body>
+</html>
