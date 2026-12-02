@@ -260,8 +260,8 @@
 
   <div class="actions">
     <a class="btn primary" id="alarmBtn" href="#">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M4.5 4.5l2.5-2M19.5 4.5l-2.5-2"/></svg>
-      Set alarm
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13v4M10 15h4"/></svg>
+      Add reminder
     </a>
     <button type="button" class="btn" id="notifyBtn">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>
@@ -311,7 +311,7 @@
     </div>
   </details>
 
-  <footer id="footNote">An estimate. Charging slows near full and in cold weather. "Set alarm" opens your phone's clock app; "Notify me" works while this app stays open in the background.</footer>
+  <footer id="footNote">An estimate. Charging slows near full and in cold weather. "Add reminder" puts the finish time in your calendar, which is the most reliable alert. "Notify me" only works while this app stays open in the background.</footer>
 
 </main>
 
@@ -463,11 +463,29 @@
     if (durationMs === null) return;
     finishDate = lockedFinish || new Date(Date.now() + durationMs);
     readyAt.textContent = fmtTime(finishDate);
-    alarmBtn.href = 'intent:#Intent;action=android.intent.action.SET_ALARM;' +
-      'i.android.intent.extra.alarm.HOUR=' + finishDate.getHours() + ';' +
-      'i.android.intent.extra.alarm.MINUTES=' + finishDate.getMinutes() + ';' +
-      'S.android.intent.extra.alarm.MESSAGE=Leaf charged;' +
-      'B.android.intent.extra.alarm.SKIP_UI=false;end';
+    alarmBtn.href = reminderLink(finishDate);
+  }
+
+  /* Calendar reminder. Web apps can't open the Android clock, so use the calendar:
+     iPhone gets an .ics event with an alert at the finish time; Android opens Google Calendar. */
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function utcStamp(d){ return d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''); }
+  function reminderLink(d){
+    const end = new Date(d.getTime() + 15 * 60000);
+    const title = 'Leaf charged to ' + target + '%';
+    if (isIOS){
+      const ics = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Leaf charge//EN','BEGIN:VEVENT',
+        'UID:' + d.getTime() + '@leaf-charge','DTSTAMP:' + utcStamp(new Date()),
+        'DTSTART:' + utcStamp(d),'DTEND:' + utcStamp(end),'SUMMARY:' + title,
+        'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:' + title,'TRIGGER:PT0M','END:VALARM',
+        'END:VEVENT','END:VCALENDAR'].join('\r\n');
+      return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
+    }
+    return 'https://calendar.google.com/calendar/render?action=TEMPLATE' +
+      '&text=' + encodeURIComponent(title) +
+      '&dates=' + utcStamp(d) + '/' + utcStamp(end) +
+      '&details=' + encodeURIComponent('Set by Leaf charge. Tip: set the notification to "At time of event".');
   }
 
   [curPct, battKwh, eff, price, carAc].forEach(el => el.addEventListener('input', () => { saveSettings(); calc(); calcCalib(); }));
@@ -476,7 +494,10 @@
   alarmBtn.addEventListener('click', e => {
     if (durationMs === null){ e.preventDefault(); toastOut.textContent = 'Fix the values above first.'; return; }
     refreshClock();
-    toastOut.textContent = 'Opening your clock app. If nothing opens, set an alarm for ' + fmtTime(finishDate) + '.';
+    alarmBtn.target = isIOS ? '_self' : '_blank';
+    toastOut.textContent = isIOS
+      ? 'Tap "Add" to save the reminder for ' + fmtTime(finishDate) + '.'
+      : 'In Google Calendar, set the notification to "At time of event", then save.';
   });
 
   /* ---------- Notify me ---------- */
