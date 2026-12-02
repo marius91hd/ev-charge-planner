@@ -1,705 +1,577 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<meta name="theme-color" content="#0a0e17">
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta http-equiv="Pragma" content="no-cache">
-<meta http-equiv="Expires" content="0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#E9ECEF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1A212B" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>Charge time</title>
+<title>Leaf charge</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Hanken+Grotesk:wght@400;500;600&display=swap');
 
   :root{
-    --bg-deep: #0a0e17;
-    --bg-panel: #121a2b;
-    --volt: #baff29;
-    --plug: #29ffd8;
-    --socket: #ff5f7e;
-    --ink-hi: #f3f6ff;
-    --ink-lo: #7c8aa8;
-    --line: #223047;
+    --paper:   #E9ECEF;
+    --surface: #F7F8F9;
+    --ink:     #18202B;
+    --muted:   #66717F;
+    --rule:    #D3D8DE;
+    --accent:  #0E6E83;
+    --accent-soft: rgba(14,110,131,0.14);
+    --done:    #2F7D4F;
+    --warn:    #A2412F;
+    --display: 'Bodoni Moda', 'Didot', 'Bodoni 72', Georgia, serif;
+    --ui: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --paper:   #1A212B;
+      --surface: #222B37;
+      --ink:     #E8ECF0;
+      --muted:   #8E99A6;
+      --rule:    #33404F;
+      --accent:  #5BB8CB;
+      --accent-soft: rgba(91,184,203,0.16);
+      --done:    #6CC08F;
+      --warn:    #E58A76;
+    }
   }
 
-  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
-
-  html,body{
-    margin:0; padding:0; min-height:100%;
-    background:
-      radial-gradient(circle at 20% -10%, rgba(186,255,41,0.10), transparent 45%),
-      radial-gradient(circle at 100% 10%, rgba(41,255,216,0.08), transparent 40%),
-      var(--bg-deep);
-    color:var(--ink-hi);
-    font-family:'Space Grotesk', sans-serif;
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ margin:0; background:var(--paper); color:var(--ink); }
+  body{
+    font-family:var(--ui);
+    font-size:16px; line-height:1.45;
+    -webkit-font-smoothing:antialiased;
   }
+  button, input{ font:inherit; color:inherit; }
+  :focus-visible{ outline:2px solid var(--accent); outline-offset:3px; border-radius:6px; }
 
   .wrap{
-    max-width:440px;
-    margin:0 auto;
-    padding:28px 20px 60px;
+    max-width:420px; margin:0 auto;
+    padding:calc(22px + env(safe-area-inset-top)) 22px calc(40px + env(safe-area-inset-bottom));
   }
 
-  .eyebrow{
-    font-family:'JetBrains Mono', monospace;
-    font-size:12px;
-    letter-spacing:0.16em;
-    text-transform:uppercase;
-    color:var(--plug);
-    display:flex;
-    align-items:center;
-    gap:8px;
-    margin-bottom:6px;
-  }
-  .eyebrow .dot{
-    width:6px;height:6px;border-radius:50%;
-    background:var(--volt);
-    box-shadow:0 0 8px 2px rgba(186,255,41,0.6);
-  }
+  /* Header */
+  header{ display:flex; align-items:baseline; justify-content:space-between; margin-bottom:4px; }
+  h1{ font-family:var(--display); font-weight:500; font-size:30px; letter-spacing:-0.01em; margin:0; }
+  .car{ font-size:13px; color:var(--muted); }
 
-  h1{
-    font-size:28px;
-    font-weight:700;
-    margin:0 0 26px;
-    letter-spacing:-0.02em;
-    line-height:1.15;
-  }
-  h1 span{color:var(--ink-lo); font-weight:400;}
-
-  /* --- Battery visual --- */
-  .battery-shell{
-    position:relative;
-    background:var(--bg-panel);
-    border:1px solid var(--line);
-    border-radius:20px;
-    padding:22px 20px 24px;
-    margin-bottom:16px;
-    overflow:hidden;
-  }
-  .battery-shell::after{
-    content:"";
-    position:absolute; top:0; right:0; bottom:0;
-    width:8px;
-    background:linear-gradient(180deg, var(--plug), var(--volt));
-    opacity:0.9;
-  }
-
-  .batt-row{
-    display:flex; align-items:center; justify-content:space-between; margin-bottom:16px;
-  }
-  .batt-label{
-    font-family:'JetBrains Mono', monospace;
-    font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:var(--ink-lo);
-  }
-  .batt-pct-num{
-    font-family:'JetBrains Mono', monospace;
-    font-size:34px; font-weight:700; color:var(--volt);
-  }
-
-  .track{
-    position:relative;
-    height:34px;
-    border-radius:8px;
-    background:#0c1220;
-    border:1px solid var(--line);
-    overflow:hidden;
-  }
-  .track-fill{
-    position:absolute; top:0; left:0; bottom:0;
-    width:30%;
-    background:linear-gradient(90deg, var(--socket), var(--volt) 70%, var(--plug));
-    border-radius:6px;
-    transition:width 0.25s ease;
-  }
-  input[type="range"]{
-    -webkit-appearance:none; appearance:none;
-    position:absolute; inset:0;
-    width:100%; height:34px;
-    background:transparent; margin:0; cursor:pointer;
-  }
-  input[type="range"]::-webkit-slider-thumb{
-    -webkit-appearance:none;
-    width:22px; height:44px; margin-top:-5px;
-    background:var(--ink-hi);
-    border:2px solid var(--bg-deep);
-    border-radius:6px;
-    box-shadow:0 0 0 2px var(--volt);
-    cursor:pointer;
-  }
-  input[type="range"]::-moz-range-thumb{
-    width:22px; height:44px;
-    background:var(--ink-hi);
-    border:2px solid var(--bg-deep);
-    border-radius:6px;
-    box-shadow:0 0 0 2px var(--volt);
-    cursor:pointer;
-  }
-  input[type="range"]::-moz-range-track{ background:transparent; }
-
-  .ticks{
-    display:flex; justify-content:space-between;
-    font-family:'JetBrains Mono', monospace;
-    font-size:10px; color:var(--ink-lo);
-    margin-top:6px; padding:0 2px;
-  }
-
-  /* --- Chip rows (target %, charger presets) --- */
-  .chip-label{
-    font-family:'JetBrains Mono', monospace;
-    font-size:10px; letter-spacing:0.08em; text-transform:uppercase;
-    color:var(--ink-lo);
-    margin:0 0 8px 2px;
-  }
-  .chip-row{
-    display:flex;
-    gap:8px;
-    margin-bottom:16px;
-    flex-wrap:wrap;
-  }
-  .chip{
-    flex:1;
-    min-width:64px;
-    padding:10px 6px;
+  /* Gauge: the one statement piece */
+  .gauge{ position:relative; width:100%; max-width:330px; margin:6px auto 0; aspect-ratio:1/0.86; }
+  .gauge svg{ width:100%; height:100%; overflow:visible; display:block; }
+  .g-track{ stroke:var(--rule); }
+  .g-now{ stroke:var(--ink); transition:stroke-dasharray .45s cubic-bezier(.2,.7,.2,1); }
+  .g-add{ stroke:var(--accent); transition:stroke-dasharray .45s cubic-bezier(.2,.7,.2,1), stroke-dashoffset .45s cubic-bezier(.2,.7,.2,1); }
+  .g-tick{ stroke:var(--muted); }
+  .g-num{ fill:var(--muted); font-family:var(--ui); font-size:10px; }
+  .g-centre{
+    position:absolute; inset:0; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; padding-bottom:8%;
     text-align:center;
-    background:var(--bg-panel);
-    border:1px solid var(--line);
-    border-radius:12px;
-    font-family:'JetBrains Mono', monospace;
-    font-size:12.5px;
-    color:var(--ink-lo);
-    cursor:pointer;
-    transition:all 0.15s ease;
   }
-  .chip.active{
-    color:var(--bg-deep);
-    background:var(--volt);
-    border-color:var(--volt);
-    font-weight:700;
+  .g-time{
+    font-family:var(--display); font-weight:400;
+    font-size:58px; line-height:1; letter-spacing:-0.02em;
+    font-variant-numeric:lining-nums;
+  }
+  .g-time small{ font-size:0.42em; margin:0 0.12em 0 0.04em; color:var(--muted); }
+  .g-ready{ margin-top:10px; font-size:15px; color:var(--muted); }
+  .g-ready b{ color:var(--ink); font-weight:600; }
+  .g-range{ margin-top:4px; font-size:13px; color:var(--muted); }
+
+  /* Current charge slider */
+  .now-row{ display:flex; justify-content:space-between; align-items:baseline; margin:10px 0 10px; }
+  .now-row label{ font-size:15px; font-weight:500; }
+  .now-val{ font-family:var(--display); font-size:26px; }
+  input[type=range]{
+    -webkit-appearance:none; appearance:none; width:100%; height:28px; margin:0;
+    background:transparent; cursor:pointer;
+  }
+  input[type=range]::-webkit-slider-runnable-track{
+    height:4px; border-radius:2px;
+    background:linear-gradient(90deg, var(--ink) 0 var(--p,30%), var(--rule) var(--p,30%) 100%);
+  }
+  input[type=range]::-moz-range-track{ height:4px; border-radius:2px; background:var(--rule); }
+  input[type=range]::-moz-range-progress{ height:4px; border-radius:2px; background:var(--ink); }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:24px; height:24px; margin-top:-10px; border-radius:50%;
+    background:var(--surface); border:1.5px solid var(--ink);
+    box-shadow:0 1px 3px rgba(24,32,43,.25);
+  }
+  input[type=range]::-moz-range-thumb{
+    width:22px; height:22px; border-radius:50%;
+    background:var(--surface); border:1.5px solid var(--ink);
   }
 
-  /* --- Settings row --- */
-  .settings{
-    display:grid;
-    grid-template-columns:1fr 1fr;
-    gap:12px;
-    margin-bottom:18px;
+  /* Segmented controls */
+  .group{ margin-top:22px; }
+  .group-label{ font-size:15px; font-weight:500; margin:0 0 8px; }
+  .seg{
+    display:flex; padding:3px; gap:2px;
+    background:var(--surface); border:1px solid var(--rule); border-radius:12px;
   }
+  .seg button{
+    flex:1; border:0; background:transparent; cursor:pointer;
+    padding:9px 4px 8px; border-radius:9px;
+    font-size:15px; font-weight:500; color:var(--muted);
+    display:flex; flex-direction:column; align-items:center; gap:1px;
+    transition:background .2s, color .2s;
+  }
+  .seg button span{ font-size:11.5px; font-weight:400; }
+  .seg button[aria-pressed=true]{ background:var(--ink); color:var(--paper); }
+  .seg button[aria-pressed=true] span{ color:var(--paper); opacity:.75; }
+
+  /* Figures */
+  .figures{
+    display:grid; grid-template-columns:1fr 1fr; margin-top:26px;
+    border-top:1px solid var(--rule); border-bottom:1px solid var(--rule);
+  }
+  .fig{ padding:14px 0; }
+  .fig + .fig{ border-left:1px solid var(--rule); padding-left:18px; }
+  .fig .k{ font-size:13px; color:var(--muted); }
+  .fig .v{ font-family:var(--display); font-size:24px; margin-top:2px; }
+  .note{ font-size:13px; color:var(--muted); margin:10px 0 0; min-height:18px; }
+  .note.err{ color:var(--warn); }
+
+  /* Actions */
+  .actions{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:20px; }
+  .btn{
+    display:flex; align-items:center; justify-content:center; gap:8px;
+    padding:14px 10px; border-radius:12px; cursor:pointer; text-decoration:none;
+    font-size:15px; font-weight:600;
+    border:1px solid var(--ink); background:transparent; color:var(--ink);
+  }
+  .btn.primary{ background:var(--ink); color:var(--paper); }
+  .btn.on{ background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn svg{ width:18px; height:18px; flex:none; }
+  .btn:active{ transform:scale(.98); }
+
+  .status{ font-size:13px; color:var(--muted); text-align:center; margin:12px 0 0; min-height:18px; }
+  .countdown{
+    display:none; margin-top:14px; padding:12px 14px; border-radius:12px;
+    background:var(--accent-soft); color:var(--ink);
+    justify-content:space-between; align-items:baseline;
+  }
+  .countdown.show{ display:flex; }
+  .countdown .t{ font-family:var(--display); font-size:24px; font-variant-numeric:tabular-nums; }
+  .done{
+    display:none; margin-top:14px; padding:14px; border-radius:12px;
+    background:var(--done); color:#fff; font-weight:600; text-align:center;
+  }
+
+  /* Car settings */
+  details.settings{ margin-top:30px; border-top:1px solid var(--rule); }
+  details.settings > summary{
+    list-style:none; cursor:pointer; padding:16px 0;
+    display:flex; justify-content:space-between; align-items:center;
+    font-size:15px; font-weight:500;
+  }
+  details.settings > summary::-webkit-details-marker{ display:none; }
+  details.settings > summary::after{
+    content:""; width:8px; height:8px; margin-right:4px;
+    border-right:1.5px solid var(--muted); border-bottom:1.5px solid var(--muted);
+    transform:rotate(45deg); transition:transform .2s;
+  }
+  details.settings[open] > summary::after{ transform:rotate(225deg); }
+  .fields{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
   .field{
-    background:var(--bg-panel);
-    border:1px solid var(--line);
-    border-radius:14px;
-    padding:12px 14px;
+    background:var(--surface); border:1px solid var(--rule); border-radius:12px; padding:10px 12px;
   }
-  .field label{
-    display:block;
-    font-family:'JetBrains Mono', monospace;
-    font-size:10px; letter-spacing:0.08em; text-transform:uppercase;
-    color:var(--ink-lo);
-    margin-bottom:6px;
+  .field label{ display:block; font-size:12.5px; color:var(--muted); margin-bottom:2px; }
+  .field .row{ display:flex; align-items:baseline; gap:4px; }
+  .field input{
+    width:100%; min-width:0; border:0; outline:0; background:transparent; padding:0;
+    font-size:19px; font-weight:500;
   }
-  .field .input-row{
-    display:flex; align-items:baseline; gap:4px;
-  }
-  .field input[type="number"]{
-    width:100%;
-    background:transparent;
-    border:none;
-    outline:none;
-    color:var(--ink-hi);
-    font-family:'Space Grotesk', sans-serif;
-    font-size:19px;
-    font-weight:500;
-    padding:0;
-  }
-  .field .unit{
-    font-size:13px; color:var(--ink-lo); white-space:nowrap;
-  }
-  .field.full{ grid-column:1 / -1; }
+  .field .u{ font-size:13px; color:var(--muted); white-space:nowrap; }
+  .hint{ font-size:13px; color:var(--muted); line-height:1.5; margin:10px 0 0; }
 
-  /* --- Result --- */
-  .result{
-    position:relative;
-    background:linear-gradient(160deg, #101b2e, #0c1424);
-    border:1px solid var(--line);
-    border-radius:22px;
-    padding:26px 22px;
-    text-align:center;
-    overflow:hidden;
-    margin-bottom:16px;
-  }
-  .result .plugicon{ font-size:20px; margin-bottom:6px; }
-  .result .big{
-    font-family:'JetBrains Mono', monospace;
-    font-size:44px;
-    font-weight:700;
-    color:var(--ink-hi);
-    letter-spacing:-0.01em;
-    line-height:1;
-  }
-  .result .big .unit{ font-size:20px; color:var(--plug); margin-left:4px; }
-  .result .sub{ margin-top:10px; font-size:14px; color:var(--ink-lo); }
-  .result .sub b{ color:var(--ink-hi); font-weight:500; }
+  .calib{ margin-top:22px; }
+  .calib h2{ font-size:15px; font-weight:600; margin:0 0 4px; }
+  .calib .fields{ grid-template-columns:repeat(4,1fr); gap:8px; margin-top:10px; }
+  .calib .field{ padding:8px 10px; }
+  .calib .field input{ font-size:17px; }
+  .calib .btn{ width:100%; margin-top:10px; }
 
-  .divider{ height:1px; background:var(--line); margin:18px 0; }
+  footer{ font-size:12.5px; color:var(--muted); line-height:1.55; margin-top:28px; }
 
-  .stat-row{ display:flex; justify-content:space-between; }
-  .stat{ text-align:left; }
-  .stat .k{
-    font-family:'JetBrains Mono', monospace;
-    font-size:10px; letter-spacing:0.08em; text-transform:uppercase; color:var(--ink-lo);
-    margin-bottom:4px;
-  }
-  .stat .v{ font-size:15px; font-weight:500; color:var(--ink-hi); }
-  .stat.right{ text-align:right; }
-
-  .err{
-    color:var(--socket);
-    font-size:13px;
-    text-align:center;
-    margin-top:10px;
-    font-family:'JetBrains Mono', monospace;
-    min-height:16px;
-  }
-
-  /* --- Action buttons --- */
-  .actions{
-    display:grid;
-    grid-template-columns:1fr 1fr;
-    gap:10px;
-    margin-bottom:10px;
-  }
-  .action-btn{
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    gap:8px;
-    padding:14px 10px;
-    border-radius:14px;
-    border:1px solid var(--line);
-    background:var(--bg-panel);
-    color:var(--ink-hi);
-    font-family:'Space Grotesk', sans-serif;
-    font-size:14px;
-    font-weight:500;
-    cursor:pointer;
-    transition:all 0.15s ease;
-  }
-  .action-btn .ic{ font-size:16px; }
-  a.action-btn{ text-decoration:none; }
-  .action-btn.on{
-    background:rgba(186,255,41,0.12);
-    border-color:var(--volt);
-    color:var(--volt);
-  }
-  .action-btn:active{ transform:scale(0.97); }
-
-  .toast{
-    text-align:center;
-    font-family:'JetBrains Mono', monospace;
-    font-size:12px;
-    color:var(--plug);
-    min-height:16px;
-    margin-bottom:8px;
-  }
-
-  .countdown-bar{
-    display:none;
-    align-items:center;
-    justify-content:center;
-    gap:8px;
-    background:rgba(41,255,216,0.08);
-    border:1px solid rgba(41,255,216,0.3);
-    border-radius:12px;
-    padding:10px;
-    margin-bottom:16px;
-    font-family:'JetBrains Mono', monospace;
-    font-size:13px;
-    color:var(--plug);
-  }
-  .countdown-bar.show{ display:flex; }
-
-  .footer-note{
-    text-align:center;
-    font-size:11px;
-    color:var(--ink-lo);
-    margin-top:22px;
-    line-height:1.6;
+  @media (prefers-reduced-motion: reduce){
+    *{ transition:none !important; }
   }
 </style>
 </head>
 <body>
-<div class="wrap">
+<main class="wrap">
 
-  <div class="eyebrow"><span class="dot"></span>ev charge planner</div>
-  <h1>When's it <span>ready?</span></h1>
+  <header>
+    <h1>Leaf charge</h1>
+    <span class="car">Nissan Leaf Tekna</span>
+  </header>
 
-  <div class="battery-shell">
-    <div class="batt-row">
-      <span class="batt-label">Current charge</span>
-      <span class="batt-pct-num" id="curOut">30%</span>
-    </div>
-    <div class="track">
-      <div class="track-fill" id="fillBar"></div>
-      <input type="range" id="curPct" min="0" max="100" step="1" value="30">
-    </div>
-    <div class="ticks"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
-  </div>
-
-  <div class="chip-row" id="modeRow" style="margin-bottom:16px;">
-    <div class="chip active" data-mode="target" style="flex:1;">Charge to %</div>
-    <div class="chip" data-mode="leaveby" style="flex:1;">I'm leaving at...</div>
-  </div>
-
-  <div id="targetMode">
-    <p class="chip-label">Target charge</p>
-    <div class="chip-row" id="targetRow">
-      <div class="chip" data-val="80">80%</div>
-      <div class="chip active" data-val="100">100%</div>
-      <div class="chip" data-val="90">90%</div>
+  <div class="gauge" aria-live="polite">
+    <svg viewBox="0 0 240 206" aria-hidden="true">
+      <g transform="translate(120 116)">
+        <circle class="g-track" r="100" fill="none" stroke-width="2" id="gTrack"/>
+        <circle class="g-add"   r="100" fill="none" stroke-width="8" stroke-linecap="butt" id="gAdd"/>
+        <circle class="g-now"   r="100" fill="none" stroke-width="8" stroke-linecap="butt" id="gNow"/>
+        <g id="gTicks"></g>
+      </g>
+    </svg>
+    <div class="g-centre">
+      <div class="g-time" id="timeBig">–</div>
+      <div class="g-ready">Ready at <b id="readyAt">–</b></div>
+      <div class="g-range" id="rangeOut"></div>
     </div>
   </div>
 
-  <div id="leaveByMode" style="display:none;">
-    <p class="chip-label">Leaving at</p>
-    <div class="field full" style="margin-bottom:16px;">
-      <div class="input-row">
-        <input type="time" id="leaveTime" style="font-size:19px; font-weight:500;">
+  <div class="now-row">
+    <label for="curPct">Charge now</label>
+    <span class="now-val" id="curOut">30%</span>
+  </div>
+  <input type="range" id="curPct" min="0" max="100" step="1" value="30">
+
+  <div class="group">
+    <p class="group-label" id="targetLabel">Charge to</p>
+    <div class="seg" id="targetRow" role="group" aria-labelledby="targetLabel">
+      <button type="button" data-val="80">80%</button>
+      <button type="button" data-val="90">90%</button>
+      <button type="button" data-val="100">100%</button>
+    </div>
+  </div>
+
+  <div class="group">
+    <p class="group-label" id="chargerLabel">Charger</p>
+    <div class="seg" id="chargerRow" role="group" aria-labelledby="chargerLabel">
+      <button type="button" data-val="2.3">3-pin<span>2.3 kW</span></button>
+      <button type="button" data-val="7.2">Post<span>7 kW</span></button>
+      <button type="button" data-val="22">Post<span>22 kW</span></button>
+      <button type="button" data-val="50">Rapid<span>50 kW</span></button>
+    </div>
+  </div>
+
+  <div class="figures">
+    <div class="fig"><div class="k">Energy added</div><div class="v" id="kwhNeeded">–</div></div>
+    <div class="fig"><div class="k">Estimated cost</div><div class="v" id="costOut">–</div></div>
+  </div>
+  <p class="note" id="noteOut"></p>
+
+  <div class="actions">
+    <a class="btn primary" id="alarmBtn" href="#">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.5 1.5M4.5 4.5l2.5-2M19.5 4.5l-2.5-2"/></svg>
+      Set alarm
+    </a>
+    <button type="button" class="btn" id="notifyBtn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>
+      <span id="notifyLabel">Notify me</span>
+    </button>
+  </div>
+  <p class="status" id="toastOut"></p>
+
+  <div class="countdown" id="countdownBar">
+    <span>Time left</span><span class="t" id="countdownText">–</span>
+  </div>
+  <div class="done" id="doneBanner">Charging should be finished now</div>
+
+  <details class="settings" id="settings">
+    <summary>Car settings</summary>
+    <div class="fields">
+      <div class="field">
+        <label for="battKwh">Usable battery</label>
+        <div class="row"><input type="number" id="battKwh" step="0.1" min="1" inputmode="decimal"><span class="u">kWh</span></div>
+      </div>
+      <div class="field">
+        <label for="carAc">Car's max AC rate</label>
+        <div class="row"><input type="number" id="carAc" step="0.1" min="1" placeholder="none" inputmode="decimal"><span class="u">kW</span></div>
+      </div>
+      <div class="field">
+        <label for="eff">Efficiency</label>
+        <div class="row"><input type="number" id="eff" step="1" min="50" max="100" inputmode="numeric"><span class="u">%</span></div>
+      </div>
+      <div class="field">
+        <label for="price">Electricity price</label>
+        <div class="row"><input type="number" id="price" step="0.1" min="0" inputmode="decimal"><span class="u">p/kWh</span></div>
       </div>
     </div>
-  </div>
+    <p class="hint">Usable battery is set to how fast your Leaf actually charges, not its brochure size. It was set from your 49% to 99% charge on 2 December. If estimates start coming out early or late, record a real charge below.</p>
 
-  <p class="chip-label">Charger</p>
-  <div class="chip-row" id="chargerRow">
-    <div class="chip" data-val="3">3 kW</div>
-    <div class="chip active" data-val="7.2">7.2 kW</div>
-    <div class="chip" data-val="11">11 kW</div>
-    <div class="chip" data-val="22">22 kW</div>
-    <div class="chip" data-val="50">50 kW</div>
-  </div>
-
-  <div class="settings">
-    <div class="field">
-      <label>Battery size</label>
-      <div class="input-row">
-        <input type="number" id="battKwh" value="40" step="0.1" min="1">
-        <span class="unit">kWh</span>
+    <div class="calib">
+      <h2>Record a real charge</h2>
+      <p class="hint" style="margin-top:0">Use the charger selected above, and read the percentages from the car.</p>
+      <div class="fields">
+        <div class="field"><label for="calFrom">From</label><div class="row"><input type="number" id="calFrom" min="0" max="100" inputmode="numeric"><span class="u">%</span></div></div>
+        <div class="field"><label for="calTo">To</label><div class="row"><input type="number" id="calTo" min="0" max="100" inputmode="numeric"><span class="u">%</span></div></div>
+        <div class="field"><label for="calH">Took</label><div class="row"><input type="number" id="calH" min="0" inputmode="numeric"><span class="u">h</span></div></div>
+        <div class="field"><label for="calM">&nbsp;</label><div class="row"><input type="number" id="calM" min="0" max="59" inputmode="numeric"><span class="u">m</span></div></div>
       </div>
+      <p class="note" id="calOut"></p>
+      <button type="button" class="btn" id="calApply">Update battery size</button>
     </div>
-    <div class="field">
-      <label>Efficiency</label>
-      <div class="input-row">
-        <input type="number" id="eff" value="90" step="1" min="50" max="100">
-        <span class="unit">%</span>
-      </div>
-    </div>
-    <div class="field full">
-      <label>Electricity price</label>
-      <div class="input-row">
-        <input type="number" id="price" value="27" step="0.1" min="0">
-        <span class="unit">p / kWh</span>
-      </div>
-    </div>
-  </div>
+  </details>
 
-  <div class="result">
-    <div class="plugicon">&#9889;</div>
-    <div class="big" id="timeBig">2h 20<span class="unit">m</span></div>
-    <div class="sub"><span id="subPrefix">Ready by</span> <b id="readyAt">--:--</b></div>
+  <footer id="footNote">An estimate. Charging slows near full and in cold weather. "Set alarm" opens your phone's clock app; "Notify me" works while this app stays open in the background.</footer>
 
-    <div class="divider"></div>
-
-    <div class="stat-row">
-      <div class="stat">
-        <div class="k">Energy needed</div>
-        <div class="v" id="kwhNeeded">-- kWh</div>
-      </div>
-      <div class="stat right">
-        <div class="k">Est. cost</div>
-        <div class="v" id="costOut">--</div>
-      </div>
-    </div>
-
-    <div class="err" id="errOut"></div>
-  </div>
-
-  <div class="countdown-bar" id="countdownBar">
-    <span>&#9203;</span><span id="countdownText">--:--:--</span> remaining
-  </div>
-
-  <div id="doneBanner" style="display:none; background:var(--volt); color:var(--bg-deep); border-radius:16px; padding:18px; text-align:center; font-weight:700; font-size:16px; margin-bottom:16px;">
-    &#9889; Charging should be done now
-  </div>
-
-  <div class="actions" style="grid-template-columns: 1fr;">
-    <div class="action-btn" id="notifyBtn"><span class="ic">&#128276;</span>Notify me</div>
-  </div>
-  <div class="toast" id="toastOut"></div>
-
-  <div class="footer-note">Estimate only &mdash; real charging speed tapers near full and varies with temperature. "Notify me" needs this tab to stay open in the background.</div>
-  <div class="footer-note" style="margin-top:6px; opacity:0.5;">build 2026-08-19c</div>
-
-</div>
+</main>
 
 <script>
-  const curPct = document.getElementById('curPct');
-  const curOut = document.getElementById('curOut');
-  const fillBar = document.getElementById('fillBar');
-  const battKwh = document.getElementById('battKwh');
-  const eff = document.getElementById('eff');
-  const price = document.getElementById('price');
-  const timeBig = document.getElementById('timeBig');
-  const readyAt = document.getElementById('readyAt');
-  const subPrefix = document.getElementById('subPrefix');
-  const kwhNeeded = document.getElementById('kwhNeeded');
-  const costOut = document.getElementById('costOut');
-  const errOut = document.getElementById('errOut');
-  const modeRow = document.getElementById('modeRow');
-  const targetMode = document.getElementById('targetMode');
-  const leaveByMode = document.getElementById('leaveByMode');
-  const leaveTime = document.getElementById('leaveTime');
-  const targetRow = document.getElementById('targetRow');
-  const chargerRow = document.getElementById('chargerRow');
-  const notifyBtn = document.getElementById('notifyBtn');
-  const toastOut = document.getElementById('toastOut');
-  const countdownBar = document.getElementById('countdownBar');
-  const countdownText = document.getElementById('countdownText');
-  const doneBanner = document.getElementById('doneBanner');
+  const $ = id => document.getElementById(id);
+  const curPct = $('curPct'), curOut = $('curOut');
+  const battKwh = $('battKwh'), eff = $('eff'), price = $('price'), carAc = $('carAc');
+  const timeBig = $('timeBig'), readyAt = $('readyAt'), rangeOut = $('rangeOut');
+  const kwhNeeded = $('kwhNeeded'), costOut = $('costOut'), noteOut = $('noteOut');
+  const targetRow = $('targetRow'), chargerRow = $('chargerRow');
+  const alarmBtn = $('alarmBtn'), notifyBtn = $('notifyBtn'), notifyLabel = $('notifyLabel');
+  const toastOut = $('toastOut'), countdownBar = $('countdownBar'), countdownText = $('countdownText');
+  const doneBanner = $('doneBanner');
 
-  const STORE_KEY = 'ev-charge-calc-settings';
-  let target = 100;
-  let chargerKw = 7.2;
-  let finishDate = null;
-  let notifyTimer = null;
-  let countdownTimer = null;
-  let mode = 'target';
+  /* Defaults tuned for this car: 2018 Leaf 40 kWh Tekna (6.6 kW onboard charger).
+     Usable battery comes from a real charge: 49% -> 99% in about 2h 10m on a 7.2 kW post. */
+  const DEFAULTS = { battKwh: 24.5, eff: 90, price: 27, carAc: 6.6, target: 90, chargerKw: 7.2, cur: 30 };
+  const STORE_KEY = 'leaf-charge-settings-v3';
+  const OLD_KEY = 'ev-charge-calc-settings';
+
+  let target = DEFAULTS.target;
+  let chargerKw = DEFAULTS.chargerKw;
+  let finishDate = null, durationMs = null, lockedFinish = null;
+  let notifyCanUse = false, notifyTimer = null, countdownTimer = null;
 
   function loadSettings(){
+    let s = null;
+    try{ s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); }catch(e){}
+    if (!s){
+      // First run of this version: start from the Leaf defaults, keep only the old price.
+      s = { ...DEFAULTS };
+      try{
+        const old = JSON.parse(localStorage.getItem(OLD_KEY) || '{}');
+        if (old.price) s.price = old.price;
+      }catch(e){}
+    }
+    battKwh.value = s.battKwh ?? DEFAULTS.battKwh;
+    eff.value = s.eff ?? DEFAULTS.eff;
+    price.value = s.price ?? DEFAULTS.price;
+    carAc.value = s.carAc ?? '';
+    target = parseFloat(s.target) || DEFAULTS.target;
+    chargerKw = parseFloat(s.chargerKw) || DEFAULTS.chargerKw;
+    curPct.value = s.cur ?? DEFAULTS.cur;
+  }
+  function saveSettings(){
     try{
-      const saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
-      if (saved.battKwh) battKwh.value = saved.battKwh;
-      if (saved.eff) eff.value = saved.eff;
-      if (saved.price) price.value = saved.price;
-      if (saved.target) target = saved.target;
-      if (saved.chargerKw) chargerKw = saved.chargerKw;
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        battKwh: battKwh.value, eff: eff.value, price: price.value, carAc: carAc.value,
+        target, chargerKw, cur: curPct.value
+      }));
     }catch(e){}
   }
 
-  function saveSettings(){
-    localStorage.setItem(STORE_KEY, JSON.stringify({
-      battKwh: battKwh.value, eff: eff.value, price: price.value,
-      target: target, chargerKw: chargerKw
-    }));
+  function setPressed(row, val){
+    row.querySelectorAll('button').forEach(b =>
+      b.setAttribute('aria-pressed', parseFloat(b.dataset.val) === val ? 'true' : 'false'));
+  }
+  targetRow.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    target = parseFloat(b.dataset.val); setPressed(targetRow, target); saveSettings(); calc();
+  }));
+  chargerRow.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    chargerKw = parseFloat(b.dataset.val); setPressed(chargerRow, chargerKw); saveSettings(); calc(); calcCalib();
+  }));
+
+  /* ---------- Gauge ---------- */
+  const R = 100, C = 2 * Math.PI * R, SWEEP = 0.75, ARC = C * SWEEP, START_DEG = 135;
+  ['gTrack','gAdd','gNow'].forEach(id => $(id).setAttribute('transform', `rotate(${START_DEG})`));
+  $('gTrack').setAttribute('stroke-dasharray', `${ARC} ${C}`);
+  (function drawTicks(){
+    const g = $('gTicks'); let html = '';
+    for (let p = 0; p <= 100; p += 10){
+      const a = (START_DEG + p / 100 * 270) * Math.PI / 180;
+      const major = p % 50 === 0;
+      const r1 = 88, r2 = major ? 80 : 84;
+      html += `<line class="g-tick" stroke-width="${major ? 1.4 : 1}" x1="${(r1*Math.cos(a)).toFixed(1)}" y1="${(r1*Math.sin(a)).toFixed(1)}" x2="${(r2*Math.cos(a)).toFixed(1)}" y2="${(r2*Math.sin(a)).toFixed(1)}"/>`;
+      if (major){
+        const rt = 70;
+        html += `<text class="g-num" text-anchor="middle" dominant-baseline="middle" x="${(rt*Math.cos(a)).toFixed(1)}" y="${(rt*Math.sin(a)).toFixed(1)}">${p}</text>`;
+      }
+    }
+    g.innerHTML = html;
+  })();
+  function drawGauge(cur, tgt){
+    const now = ARC * cur / 100;
+    const add = Math.max(0, ARC * (tgt - cur) / 100);
+    $('gNow').setAttribute('stroke-dasharray', `${now} ${C}`);
+    $('gAdd').setAttribute('stroke-dasharray', `${add} ${C}`);
+    $('gAdd').setAttribute('stroke-dashoffset', `${-now}`);
   }
 
-  function setActiveChip(row, val){
-    row.querySelectorAll('.chip').forEach(c => {
-      c.classList.toggle('active', parseFloat(c.dataset.val) === val);
-    });
+  /* ---------- Charging model ---------- */
+  function powerFactor(soc, isDC){
+    if (isDC){
+      if (soc < 80) return 1;
+      if (soc < 90) return 1 - (soc - 80) / 10 * 0.55;
+      return 0.45 - (soc - 90) / 10 * 0.30;
+    }
+    if (soc < 92) return 1;
+    return 1 - (soc - 92) / 8 * 0.6;
+  }
+  function chargeHours(from, to, kwh, effPct){
+    const isDC = chargerKw > 22;
+    const limit = parseFloat(carAc.value);
+    const rate = (!isDC && limit > 0) ? Math.min(chargerKw, limit) : chargerKw;
+    let h = 0;
+    for (let soc = from; soc < to - 1e-9; soc += 0.1){
+      const s = Math.min(0.1, to - soc);
+      h += (s / 100 * kwh) / (rate * (effPct / 100) * powerFactor(soc + s / 2, isDC));
+    }
+    return h;
   }
 
-  modeRow.querySelectorAll('.chip').forEach(chip => {
-    chip.addEventListener('click', () => {
-      mode = chip.dataset.mode;
-      modeRow.querySelectorAll('.chip').forEach(c => c.classList.toggle('active', c === chip));
-      targetMode.style.display = (mode === 'target') ? 'block' : 'none';
-      leaveByMode.style.display = (mode === 'leaveby') ? 'block' : 'none';
-      calc();
-    });
-  });
+  function fmtTime(d){ return d.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }); }
+  function fmtDur(min){
+    const h = Math.floor(min / 60), m = min % 60;
+    return (h ? h + '<small>h</small>' : '') + m + '<small>m</small>';
+  }
 
-  targetRow.querySelectorAll('.chip').forEach(chip => {
-    chip.addEventListener('click', () => {
-      target = parseFloat(chip.dataset.val);
-      setActiveChip(targetRow, target);
-      saveSettings();
-      calc();
-    });
-  });
-
-  chargerRow.querySelectorAll('.chip').forEach(chip => {
-    chip.addEventListener('click', () => {
-      chargerKw = parseFloat(chip.dataset.val);
-      setActiveChip(chargerRow, chargerKw);
-      saveSettings();
-      calc();
-    });
-  });
-
-  leaveTime.addEventListener('input', calc);
-
-  function resetOutputs(msg){
-    errOut.textContent = msg;
-    timeBig.innerHTML = '--<span class="unit">m</span>';
-    subPrefix.textContent = 'Ready by';
-    readyAt.textContent = '--:--';
-    kwhNeeded.textContent = '-- kWh';
-    costOut.textContent = '--';
-    finishDate = null;
+  function blank(msg){
+    noteOut.textContent = msg; noteOut.classList.add('err');
+    timeBig.textContent = '–'; readyAt.textContent = '–'; rangeOut.textContent = '';
+    kwhNeeded.textContent = '–'; costOut.textContent = '–';
+    finishDate = null; durationMs = null;
   }
 
   function calc(){
     const c = parseFloat(curPct.value);
     curOut.textContent = c + '%';
-    fillBar.style.width = c + '%';
+    curPct.style.setProperty('--p', c + '%');
+    drawGauge(c, target);
 
-    const kwh = parseFloat(battKwh.value);
-    const effPct = parseFloat(eff.value);
-    const pricePence = parseFloat(price.value);
+    const kwh = parseFloat(battKwh.value), effPct = parseFloat(eff.value), p = parseFloat(price.value);
+    if (!(kwh > 0) || !(effPct > 0) || !(chargerKw > 0)) return blank('Check the battery size and efficiency in car settings.');
+    if (target <= c) return blank('Already at or above ' + target + '%. Choose a higher target.');
 
-    if (isNaN(kwh) || isNaN(chargerKw) || isNaN(effPct) || kwh <= 0 || chargerKw <= 0 || effPct <= 0){
-      resetOutputs('Check your battery, charger and efficiency values.');
-      return;
-    }
+    noteOut.textContent = ''; noteOut.classList.remove('err');
+    const added = (target - c) / 100 * kwh;
+    const totalMin = Math.round(chargeHours(c, target, kwh, effPct) * 60);
+    durationMs = totalMin * 60000;
 
-    if (mode === 'target'){
-      if (target <= c){
-        resetOutputs('Target must be higher than current charge.');
-        return;
-      }
-      errOut.textContent = '';
-      subPrefix.textContent = 'Ready by';
-
-      const needed = (target - c) / 100 * kwh;
-      const hours = needed / (chargerKw * (effPct / 100));
-      const totalMin = Math.round(hours * 60);
-      const hh = Math.floor(totalMin / 60);
-      const mm = totalMin % 60;
-
-      timeBig.innerHTML = (hh > 0 ? hh + 'h ' : '') + mm + '<span class="unit">m</span>';
-      kwhNeeded.textContent = needed.toFixed(1) + ' kWh';
-
-      if (!isNaN(pricePence) && pricePence >= 0){
-        costOut.textContent = '£' + (needed * pricePence / 100).toFixed(2);
-      } else {
-        costOut.textContent = '--';
-      }
-
-      finishDate = new Date(Date.now() + totalMin * 60000);
-      readyAt.textContent = finishDate.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-
-    } else {
-      if (!leaveTime.value){
-        resetOutputs('Pick a leave time above.');
-        return;
-      }
-      const now = new Date();
-      const [lh, lm] = leaveTime.value.split(':').map(Number);
-      let leave = new Date(now.getFullYear(), now.getMonth(), now.getDate(), lh, lm, 0);
-      if (leave <= now){ leave.setDate(leave.getDate() + 1); }
-
-      const availMin = (leave.getTime() - now.getTime()) / 60000;
-      const delivered = chargerKw * (effPct / 100) * (availMin / 60);
-      const resultPct = Math.min(100, c + (delivered / kwh) * 100);
-
-      errOut.textContent = '';
-      subPrefix.textContent = 'by';
-      timeBig.innerHTML = Math.round(resultPct) + '<span class="unit">%</span>';
-      readyAt.textContent = leave.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
-      kwhNeeded.textContent = Math.min(delivered, kwh * (1 - c/100)).toFixed(1) + ' kWh';
-
-      if (!isNaN(pricePence) && pricePence >= 0){
-        const actualDelivered = Math.min(delivered, kwh * (1 - c/100));
-        costOut.textContent = '£' + (actualDelivered * pricePence / 100).toFixed(2);
-      } else {
-        costOut.textContent = '--';
-      }
-
-      finishDate = (resultPct >= 100) ? new Date(now.getTime() + ((kwh * (1 - c/100)) / (chargerKw * (effPct/100))) * 3600000) : null;
-    }
+    timeBig.innerHTML = fmtDur(totalMin);
+    rangeOut.textContent = c + '% to ' + target + '%';
+    kwhNeeded.textContent = added.toFixed(1) + ' kWh';
+    costOut.textContent = (p >= 0) ? '£' + (added / (effPct / 100) * p / 100).toFixed(2) : '–';
+    refreshClock();
   }
 
-  [curPct, battKwh, eff, price].forEach(el => el.addEventListener('input', () => { saveSettings(); calc(); }));
-
-  /* --- Notify me (Notification API + live countdown) --- */
-  function clearCountdown(){
-    if (countdownTimer) clearInterval(countdownTimer);
-    if (notifyTimer) clearTimeout(notifyTimer);
-    countdownBar.classList.remove('show');
-    notifyBtn.classList.remove('on');
+  function refreshClock(){
+    if (durationMs === null) return;
+    finishDate = lockedFinish || new Date(Date.now() + durationMs);
+    readyAt.textContent = fmtTime(finishDate);
+    alarmBtn.href = 'intent:#Intent;action=android.intent.action.SET_ALARM;' +
+      'i.android.intent.extra.alarm.HOUR=' + finishDate.getHours() + ';' +
+      'i.android.intent.extra.alarm.MINUTES=' + finishDate.getMinutes() + ';' +
+      'S.android.intent.extra.alarm.MESSAGE=Leaf charged;' +
+      'B.android.intent.extra.alarm.SKIP_UI=false;end';
   }
 
-  notifyBtn.addEventListener('click', async () => {
-    if (notifyBtn.classList.contains('on')){
-      clearCountdown();
-      toastOut.textContent = 'Notification cancelled.';
-      return;
-    }
-    if (!finishDate){
-      toastOut.textContent = 'Fix the values above first.';
-      return;
-    }
-    const msRemaining = finishDate.getTime() - Date.now();
-    if (msRemaining <= 0){
-      toastOut.textContent = 'That time has already passed.';
-      return;
-    }
+  [curPct, battKwh, eff, price, carAc].forEach(el => el.addEventListener('input', () => { saveSettings(); calc(); calcCalib(); }));
 
-    let canUseNotification = false;
-    if ('Notification' in window){
-      let perm = Notification.permission;
-      if (perm !== 'granted'){
-        try{ perm = await Notification.requestPermission(); }catch(e){ perm = 'denied'; }
-      }
-      canUseNotification = (perm === 'granted');
-    }
-
-    notifyBtn.classList.add('on');
-    countdownBar.classList.add('show');
-    doneBanner.style.display = 'none';
-    toastOut.textContent = canUseNotification
-      ? 'Keep this tab open in the background to receive it.'
-      : 'No notification permission here (common on local files) — keep this tab open on screen and it\'ll alert here instead.';
-
-    notifyTimer = setTimeout(() => {
-      if (canUseNotification){
-        new Notification('Charging complete', { body: 'Your car should be at ' + target + '% now.' });
-      }
-      doneBanner.style.display = 'block';
-      if (navigator.vibrate){ navigator.vibrate([300,100,300,100,300]); }
-      clearCountdown();
-      toastOut.textContent = 'Done.';
-    }, msRemaining);
-
-    countdownTimer = setInterval(() => {
-      const rem = finishDate.getTime() - Date.now();
-      if (rem <= 0){
-        countdownText.textContent = '00:00:00';
-        return;
-      }
-      const h = Math.floor(rem / 3600000);
-      const m = Math.floor((rem % 3600000) / 60000);
-      const s = Math.floor((rem % 60000) / 1000);
-      countdownText.textContent = String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
-    }, 1000);
+  /* ---------- Set alarm ---------- */
+  alarmBtn.addEventListener('click', e => {
+    if (durationMs === null){ e.preventDefault(); toastOut.textContent = 'Fix the values above first.'; return; }
+    refreshClock();
+    toastOut.textContent = 'Opening your clock app. If nothing opens, set an alarm for ' + fmtTime(finishDate) + '.';
   });
 
+  /* ---------- Notify me ---------- */
+  const LOCK_KEY = 'ev-charge-finish';
+  function setNotifyOn(on){
+    notifyBtn.classList.toggle('on', on);
+    notifyLabel.textContent = on ? 'Cancel' : 'Notify me';
+  }
+  function clearCountdown(){
+    clearInterval(countdownTimer); clearTimeout(notifyTimer);
+    countdownTimer = notifyTimer = null; lockedFinish = null;
+    try{ localStorage.removeItem(LOCK_KEY); }catch(e){}
+    countdownBar.classList.remove('show'); setNotifyOn(false);
+    refreshClock();
+  }
+  function finishNow(){
+    if (notifyCanUse){ try{ new Notification('Charging finished', { body:'Your Leaf should be at ' + target + '% now.', icon:'icon-192.png' }); }catch(e){} }
+    doneBanner.style.display = 'block';
+    if (navigator.vibrate) navigator.vibrate([300,100,300,100,300]);
+    clearCountdown();
+    toastOut.textContent = '';
+  }
+  function tick(){
+    if (!lockedFinish) return;
+    const rem = lockedFinish.getTime() - Date.now();
+    if (rem <= 0){ finishNow(); return; }
+    const h = Math.floor(rem / 3600000), m = Math.floor(rem % 3600000 / 60000), s = Math.floor(rem % 60000 / 1000);
+    countdownText.textContent = h + ':' + String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+  }
+  function startCountdown(){
+    setNotifyOn(true); countdownBar.classList.add('show'); doneBanner.style.display = 'none';
+    refreshClock();
+    clearTimeout(notifyTimer); clearInterval(countdownTimer);
+    notifyTimer = setTimeout(tick, Math.max(0, lockedFinish.getTime() - Date.now()) + 500);
+    countdownTimer = setInterval(tick, 1000);
+    tick();
+  }
+  notifyBtn.addEventListener('click', async () => {
+    if (lockedFinish){ clearCountdown(); toastOut.textContent = 'Notification cancelled.'; return; }
+    if (durationMs === null){ toastOut.textContent = 'Fix the values above first.'; return; }
+    lockedFinish = new Date(Date.now() + durationMs);
+    try{ localStorage.setItem(LOCK_KEY, String(lockedFinish.getTime())); }catch(e){}
+    notifyCanUse = false;
+    startCountdown();
+    toastOut.textContent = 'Timing from now. Keep this app open in the background.';
+    if ('Notification' in window){
+      let perm = Notification.permission;
+      if (perm !== 'granted'){ try{ perm = await Notification.requestPermission(); }catch(e){ perm = 'denied'; } }
+      notifyCanUse = perm === 'granted';
+      if (!notifyCanUse) toastOut.textContent = 'Notifications are blocked, so the alert will show here when you open the app.';
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible'){ refreshClock(); tick(); }
+  });
+  setInterval(() => { if (!lockedFinish) refreshClock(); }, 15000);
+
+  /* ---------- Record a real charge ---------- */
+  const calFrom = $('calFrom'), calTo = $('calTo'), calH = $('calH'), calM = $('calM'), calOut = $('calOut');
+  let calKwh = null;
+  function calcCalib(){
+    calKwh = null; calOut.classList.remove('err');
+    const f = parseFloat(calFrom.value), t = parseFloat(calTo.value);
+    const mins = (parseFloat(calH.value) || 0) * 60 + (parseFloat(calM.value) || 0);
+    if (isNaN(f) || isNaN(t) || !(mins > 0)){ calOut.textContent = ''; return; }
+    if (t <= f || t > 100 || f < 0){ calOut.textContent = '"To" needs to be higher than "From".'; calOut.classList.add('err'); return; }
+    calKwh = (mins / 60) / chargeHours(f, t, 1, parseFloat(eff.value));
+    calOut.textContent = 'That charge suggests a usable battery of ' + calKwh.toFixed(1) + ' kWh.';
+  }
+  [calFrom, calTo, calH, calM].forEach(el => el.addEventListener('input', calcCalib));
+  $('calApply').addEventListener('click', () => {
+    calcCalib();
+    if (!calKwh){ calOut.textContent = 'Fill in all four boxes first.'; calOut.classList.add('err'); return; }
+    battKwh.value = calKwh.toFixed(1); saveSettings(); calc();
+    calOut.textContent = 'Battery size updated to ' + battKwh.value + ' kWh.';
+  });
+
+  /* ---------- Start ---------- */
   loadSettings();
-  setActiveChip(targetRow, target);
-  setActiveChip(chargerRow, chargerKw);
-  const defaultLeave = new Date(Date.now() + 60 * 60000);
-  leaveTime.value = String(defaultLeave.getHours()).padStart(2,'0') + ':' + String(defaultLeave.getMinutes()).padStart(2,'0');
+  setPressed(targetRow, target);
+  setPressed(chargerRow, chargerKw);
   calc();
 
-  if ('serviceWorker' in navigator){
-    navigator.serviceWorker.register('sw.js').then(function(reg){
-      reg.update();
-      setInterval(function(){ reg.update(); }, 60000);
-    }).catch(function(){});
+  try{
+    const saved = parseInt(localStorage.getItem(LOCK_KEY), 10);
+    if (saved){
+      lockedFinish = new Date(saved);
+      notifyCanUse = ('Notification' in window) && Notification.permission === 'granted';
+      if (saved > Date.now()) startCountdown();
+      else if (Date.now() - saved < 12 * 3600000) finishNow();
+      else clearCountdown();
+    }
+  }catch(e){}
 
-    let alreadyReloaded = sessionStorage.getItem('sw-reloaded') === '1';
-    navigator.serviceWorker.addEventListener('controllerchange', function(){
-      if (!alreadyReloaded){
-        alreadyReloaded = true;
-        sessionStorage.setItem('sw-reloaded', '1');
-        window.location.reload();
-      }
-    });
-  }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
-
 </body>
 </html>
